@@ -1,6 +1,6 @@
 # Nightingale（N9E）增强版
 
-基于 [Nightingale](https://github.com/n9e/nightingale) 9.4.0 进行二次开发，扩展 Categraf Agent 注册管理、机器身份识别、Credential 管理、gRPC 双向流和远程采集配置主动下发能力。
+基于 [Nightingale](https://github.com/n9e/nightingale) 9.4.0 进行二次开发(大部分是GPT)，扩展 Categraf Agent 注册管理、机器身份识别、Credential 管理、gRPC 双向流和远程采集配置主动下发能力。
 
 > 本仓库是独立维护的定制分支。上游功能与本项目新增功能分别记录，详见 [上游变更记录](CHANGELOG-UPSTREAM.md) 和 [自定义变更记录](CHANGELOG.md)。
 
