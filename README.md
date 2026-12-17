@@ -1,92 +1,83 @@
-# Nightingale - Enhanced Edition
+# Nightingale（N9E）增强版
 
-基于 [Nightingale](https://github.com/n9e/nightingale) 进行二次开发，扩展 Categraf Agent 生命周期管理、身份认证、gRPC 双向流通信以及远程配置主动下发能力。
+基于 [Nightingale](https://github.com/n9e/nightingale) 9.4.0 进行二次开发，扩展 Categraf Agent 注册管理、机器身份识别、Credential 管理、gRPC 双向流和远程采集配置主动下发能力。
 
-## 主要特性
+> 本仓库是独立维护的定制分支。上游功能与本项目新增功能分别记录，详见 [上游变更记录](CHANGELOG-UPSTREAM.md) 和 [自定义变更记录](CHANGELOG.md)。
 
-### Agent Registry
+## 核心能力
 
-- Agent 注册与生命周期管理。
-- Enrollment Ticket 批量注册。
-- Agent Credential 身份认证。
-- Agent 状态管理及审批。
-- Machine Fingerprint 机器身份识别。
-- Agent 重装后的身份恢复机制。
-- Credential 元数据查询和管理。
+### Agent Registry 与身份管理
 
-### gRPC Bidirectional Streaming
+- Enrollment Ticket 批次注册与注册审批。
+- Agent 独立 Credential、状态管理和退役/撤销。
+- Machine Fingerprint 与 Identity Source 管理。
+- Agent 重装后的身份恢复与指纹冲突检测。
+- Credential 元数据展示；不向前端返回 Credential 明文或 Digest。
 
-- 新增 N9E 与 Categraf Agent 之间的 gRPC 双向流通信。
-- 支持 Agent 长连接。
-- 支持服务端主动向 Agent 推送任务和配置。
-- 支持配置 ACK 确认。
-- 支持断线重连和配置状态同步。
-- 保留原有 IBEX 通信逻辑，通过兼容机制逐步引入 gRPC。
+### gRPC 双向流
 
-### Remote Configuration Push
+- 在保留原 IBEX TCP + MessagePack + `net/rpc` 路径的基础上，增加可选 gRPC/HTTP2 双向控制流。
+- N9E 与 Categraf 两端通过开关协调切换；默认保持旧 IBEX 模式。
+- 双向流承载 Agent Hello/Heartbeat、任务状态、配置推送和配置 ACK。
+- 原有 `Server.Report`、`Server.GetTaskMeta` 业务通过本机 Loopback Bridge 兼容。
 
-- 远程采集配置管理。
-- 服务端主动推送配置。
-- 配置版本及 Checksum 校验。
-- 配置推送状态管理。
-- Agent 配置 ACK。
-- 配置失败后的重新同步。
+### 远程配置主动下发
 
-### Categraf Template Management
+- 管理员创建、修改、禁用或删除配置后，服务端发布配置变更事件。
+- 在线 Agent 通过 gRPC Stream 接收服务端主动推送的配置快照。
+- 支持配置版本、SHA-256 Checksum、ACK、断线重连全量同步。
+- 支持禁用/删除状态同步，避免客户端重启后重新加载已撤销配置。
+- 保留客户端上次成功落盘的配置，以应对服务端短时不可用。
 
-- 内置采集模板。
-- 自定义模板管理。
-- 主机绑定模板。
-- 多模板配置管理。
+### 模板管理
 
-## Architecture
+- 内置 Categraf 采集模板扩展。
+- 支持自定义模板、主机绑定模板和多模板管理。
+
+## 架构概览
 
 ```text
-                  Nightingale Center
-                         |
-             +-----------+-----------+
-             |                       |
-        Agent Registry          Remote Config
-             |                       |
-             +-----------+-----------+
-                         |
-                  gRPC Bidirectional
-                         |
-                  Categraf Agents
-                         |
-               Configuration Delivery
-                         |
-                 Local Config Files
-
-Categraf Agents
-       |
-       +------ HTTP Remote Write
-                    |
-               Nightingale
+Nightingale Center
+  ├── Agent Registry / Credential
+  ├── Remote Config Management
+  ├── Template Management
+  └── gRPC Bidirectional Stream
+             ⇅
+        Categraf Agents
+             │
+             └── HTTP Prometheus Remote Write
+                    → N9E PushGW / TSDB
 ```
 
-## Compatibility
+控制面 gRPC 用于 Agent 管理、任务控制和配置主动下发；指标数据仍通过原有 HTTP Remote Write 链路上报。
 
-- 基于 Nightingale 9.4.0 开发。
-- 保留原有 IBEX 通信模式。
-- gRPC 模式通过独立开关启用。
-- 保留原有 Prometheus Remote Write HTTP 路由。
-- 不要求修改现有 Categraf Remote Write URL。
+## 版本基线
 
-## Documentation
+| 组件 | 基线版本 |
+|---|---|
+| Nightingale | 9.4.0 |
+| Categraf | 0.5.26 |
+| FE | 9.4.0 |
 
-- [gRPC 双向流架构](docs/grpc-bidirectional-stream.md)
-- [Agent Registry](docs/agent-registry.md)
-- [远程配置主动下发](docs/remote-config-push.md)
-- [Credential 管理](docs/credential-management.md)
-- [服务端配置说明](docs/configuration.md)
+## 配置入口
+
+- 服务端配置：`etc/config.toml`，重点查看 `[Ibex]`、`[CenterApi]`。
+- gRPC 配置说明：[docs/configuration.md](docs/configuration.md)
+- 双向流及配置下发：[docs/grpc-and-config-push.md](docs/grpc-and-config-push.md)
+- Agent Registry：[docs/agent-registry.md](docs/agent-registry.md)
+
+## 兼容性
+
+- `[Ibex].UseGRPC` 默认 `false`，默认保留原 IBEX 通信方式。
+- gRPC 模式需与 Categraf 客户端同步启用。
+- 原有 Prometheus Remote Write URL 保持不变；gRPC 不替代指标写入链路。
+- `GRPCBridgeListen` 仅用于本机旧 IBEX RPC Bridge，应绑定 loopback，不应对外开放。
 
 ## Changelog
 
-参阅 [CHANGELOG.md](CHANGELOG.md)。
+- [上游原版变更记录](CHANGELOG-UPSTREAM.md)
+- [本项目自定义变更记录](CHANGELOG.md)
 
 ## Upstream
 
-Original project: https://github.com/n9e/nightingale
-
-
+https://github.com/n9e/nightingale
