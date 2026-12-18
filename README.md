@@ -1,6 +1,6 @@
 # Nightingale（N9E）增强版
 
-基于 [Nightingale](https://github.com/n9e/nightingale) 9.4.0 进行二次开发(大部分用GPT)，扩展 Categraf Agent 注册管理、机器身份识别、Credential 管理、gRPC 双向流和远程采集配置主动下发能力。
+基于 [Nightingale](https://github.com/n9e/nightingale) 9.4.0 进行二次开发，扩展 Categraf Agent 注册管理、机器身份识别、Credential 管理、gRPC 双向流和远程采集配置主动下发能力。
 
 > 本仓库是独立维护的定制分支。上游功能与本项目新增功能分别记录，详见 [上游变更记录](CHANGELOG-UPSTREAM.md) 和 [自定义变更记录](CHANGELOG.md)。
 
@@ -29,10 +29,14 @@
 - 支持禁用/删除状态同步，避免客户端重启后重新加载已撤销配置。
 - 保留客户端上次成功落盘的配置，以应对服务端短时不可用。
 
+![配置下发](./docs/imgs/conf-categraf.png)
+
 ### 模板管理
 
 - 内置 Categraf 采集模板扩展。
 - 支持自定义模板、主机绑定模板和多模板管理。
+
+![采集模板](./docs/imgs/conf-template.png)
 
 ## 架构概览
 
